@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Нефтяной трекер | Цены и сделки</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: white;
+        }
+        .container { max-width: 1100px; margin: 0 auto; }
+        
+        h1 {
+            text-align: center;
+            font-size: 2.2em;
+            margin-bottom: 5px;
+            background: linear-gradient(135deg, #f39c12, #e74c3c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle { text-align: center; color: #888; margin-bottom: 20px; }
+        
+        .price-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .price-card {
+            background: linear-gradient(135deg, #1e1e2f, #2a2a3f);
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+        .price-card.main {
+            border-color: #f39c12;
+            box-shadow: 0 0 20px rgba(243, 156, 18, 0.1);
+        }
+        .oil-type {
+            font-size: 12px;
+            color: #f39c12;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .oil-name { font-size: 18px; font-weight: bold; margin: 5px 0; }
+        .price { font-size: 36px; font-weight: bold; margin: 10px 0; }
+        .change {
+            font-size: 16px;
+            padding: 3px 10px;
+            border-radius: 15px;
+            display: inline-block;
+        }
+        .change.positive { color: #2ecc71; background: rgba(46, 204, 113, 0.15); }
+        .change.negative { color: #e74c3c; background: rgba(231, 76, 60, 0.15); }
+        .exchange-tag { font-size: 11px; color: #666; margin-top: 8px; }
+        
+        .trades-section {
+            background: linear-gradient(135deg, #1e1e2f, #2a2a3f);
+            border: 1px solid #333;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .section-header h3 { color: #f39c12; }
+        .live-dot {
+            width: 10px; height: 10px;
+            background: #2ecc71;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th {
+            text-align: left;
+            padding: 10px 8px;
+            border-bottom: 2px solid #333;
+            color: #888;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+        td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #222;
+        }
+        tr:hover td { background: rgba(243, 156, 18, 0.05); }
+        tr.new-row {
+            animation: highlight 1s ease-out;
+        }
+        @keyframes highlight {
+            0% { background: rgba(243, 156, 18, 0.3); }
+            100% { background: transparent; }
+        }
+        
+        .trade-type {
+            background: #2c3e50;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+        .trade-type.block { border-left: 3px solid #e74c3c; }
+        .trade-type.efp { border-left: 3px solid #3498db; }
+        .trade-type.spread { border-left: 3px solid #2ecc71; }
+        .trade-type.option { border-left: 3px solid #f39c12; }
+        
+        .volume { color: #3498db; font-weight: bold; }
+        .price-col { color: #2ecc71; font-weight: bold; }
+        .value { color: #f39c12; }
+        
+        .btn {
+            display: block;
+            margin: 15px auto;
+            padding: 10px 25px;
+            background: linear-gradient(135deg, #f39c12, #e74c3c);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+        .btn:hover { opacity: 0.9; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .footer {
+            text-align: center;
+            color: #555;
+            font-size: 11px;
+            margin-top: 20px;
+        }
+        .counter {
+            background: #f39c12;
+            color: black;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .loading { text-align: center; padding: 30px; }
+        .spinner {
+            width: 40px; height: 40px;
+            border: 3px solid #333;
+            border-top: 3px solid #f39c12;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @media (max-width: 768px) {
+            table { font-size: 11px; }
+            th, td { padding: 6px 4px; }
+            .price { font-size: 28px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛢️ Нефтяной трекер</h1>
+        <p class="subtitle">Актуальные котировки и крупные сделки на мировых биржах</p>
+        
+        <button class="btn" id="refreshBtn" onclick="loadData()">🔄 Обновить данные</button>
+        
+        <!-- Цены -->
+        <div class="price-grid" id="pricesGrid">
+            <div class="price-card main">
+                <div class="oil-type">ICE • Лондон</div>
+                <div class="oil-name">Brent Crude</div>
+                <div class="price">—</div>
+                <div class="change">—</div>
+                <div class="exchange-tag">LCO</div>
+            </div>
+            <div class="price-card main">
+                <div class="oil-type">NYMEX • Нью-Йорк</div>
+                <div class="oil-name">WTI Crude</div>
+                <div class="price">—</div>
+                <div class="change">—</div>
+                <div class="exchange-tag">CL</div>
+            </div>
+        </div>
+        
+        <!-- Таблица сделок -->
+        <div class="trades-section">
+            <div class="section-header">
+                <h3><span class="live-dot"></span>Крупные сделки за последние 24 часа</h3>
+                <span class="counter" id="tradeCount">10 сделок</span>
+            </div>
+            
+            <div style="overflow-x: auto;">
+                <table id="tradesTable">
+                    <thead>
+                        <tr>
+                            <th>⏰ Время</th>
+                            <th>📋 Тип сделки</th>
+                            <th>🛢️ Сорт</th>
+                            <th>🏢 Контрагент</th>
+                            <th>📦 Объем (барр)</th>
+                            <th>💵 Цена/барр</th>
+                            <th>💰 Стоимость</th>
+                            <th>🚢 Поставка</th>
+                            <th>🏦 Биржа</th>
+                            <th>📅 Месяц</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tradesBody">
+                        <tr><td colspan="10" style="text-align:center; padding:30px;">Загрузка...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <p class="footer" id="updateTime">Обновление: —</p>
+    </div>
+
+    <script>
+        const API_URL = 'http://127.0.0.1:5000/api';
+        let updateInterval;
+        
+        async function loadData() {
+            const btn = document.getElementById('refreshBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Загрузка...';
+            
+            try {
+                const r = await fetch(`${API_URL}/oil-prices`);
+                const data = await r.json();
+                
+                updatePrices(data.prices);
+                updateTrades(data.trades);
+                updateTimestamp(data.timestamp);
+                
+            } catch (e) {
+                console.error('Ошибка:', e);
+                document.getElementById('tradesBody').innerHTML = 
+                    '<tr><td colspan="10" style="text-align:center;color:#e74c3c;">❌ Ошибка загрузки. Проверьте сервер.</td></tr>';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔄 Обновить данные';
+            }
+        }
+        
+        function updatePrices(prices) {
+            const grid = document.getElementById('pricesGrid');
+            
+            grid.innerHTML = `
+                <div class="price-card main">
+                    <div class="oil-type">ICE • Лондон</div>
+                    <div class="oil-name">Brent Crude</div>
+                    <div class="price">${prices.brent.price || '—'}</div>
+                    <div class="change ${prices.brent.change?.includes('-') ? 'negative' : 'positive'}">
+                        ${prices.brent.change || '0%'}
+                    </div>
+                    <div class="exchange-tag">Тикер: LCO | ${prices.brent.source || ''}</div>
+                </div>
+                <div class="price-card main">
+                    <div class="oil-type">NYMEX • Нью-Йорк</div>
+                    <div class="oil-name">WTI Crude</div>
+                    <div class="price">${prices.wti.price || '—'}</div>
+                    <div class="change ${prices.wti.change?.includes('-') ? 'negative' : 'positive'}">
+                        ${prices.wti.change || '0%'}
+                    </div>
+                    <div class="exchange-tag">Тикер: CL | ${prices.wti.source || ''}</div>
+                </div>
+            `;
+        }
+        
+        function getTradeClass(type) {
+            if (type.includes('Блок')) return 'block';
+            if (type.includes('EFP') || type.includes('EFS')) return 'efp';
+            if (type.includes('спред') || type.includes('Спред')) return 'spread';
+            if (type.includes('опцион') || type.includes('Опцион')) return 'option';
+            return '';
+        }
+        
+        function updateTrades(trades) {
+            const tbody = document.getElementById('tradesBody');
+            const countEl = document.getElementById('tradeCount');
+            
+            countEl.textContent = `${trades.length} сделок`;
+            
+            tbody.innerHTML = trades.map((t, i) => `
+                <tr class="${i === 0 ? 'new-row' : ''}">
+                    <td><strong>${t.time}</strong></td>
+                    <td><span class="trade-type ${getTradeClass(t.type)}">${t.type}</span></td>
+                    <td>${t.grade}</td>
+                    <td>${t.counterparty}</td>
+                    <td class="volume">${t.volume}</td>
+                    <td class="price-col">${t.price}</td>
+                    <td class="value">${t.value}</td>
+                    <td>${t.delivery}</td>
+                    <td>${t.exchange}</td>
+                    <td>${t.month}</td>
+                </tr>
+            `).join('');
+        }
+        
+        function updateTimestamp(ts) {
+            document.getElementById('updateTime').textContent = 
+                `🕐 Последнее обновление: ${ts} | Автообновление каждые 60 секунд`;
+        }
+        
+        // Загрузка при старте
+        loadData();
+        
+        // Автообновление каждые 60 секунд
+        updateInterval = setInterval(loadData, 60000);
+    </script>
+</body>
+</html>
